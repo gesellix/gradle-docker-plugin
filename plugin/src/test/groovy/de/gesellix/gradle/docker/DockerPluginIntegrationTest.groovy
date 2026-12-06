@@ -149,7 +149,8 @@ class DockerPluginIntegrationTest extends Specification {
           || it.matches(".*Push failed: failed to do request: Head \"?https://example.com:5000/v2/gesellix/example.*")
     }
     exc.message.readLines().any {
-      it.matches(".*Push error: code=\\d+, message=.*")
+      // not every engine sends a code with the error detail
+      it.matches(".*Push error: code=(\\d+|null), message=.*")
     }
 
     cleanup:
