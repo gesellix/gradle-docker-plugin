@@ -1,5 +1,9 @@
 package de.gesellix.gradle.docker.tasks
 
+import org.gradle.api.GradleException
+import de.gesellix.docker.remote.api.ImageID
+import de.gesellix.docker.remote.api.ErrorDetail
+import de.gesellix.docker.remote.api.BuildInfo
 import de.gesellix.docker.authentication.AuthConfig
 import de.gesellix.docker.client.DockerClient
 import de.gesellix.gradle.docker.worker.BuildcontextArchiver
@@ -48,7 +52,7 @@ class DockerBuildTaskSpec extends Specification {
     1 * workQueue.submit(BuildcontextArchiver, _) >> { task.targetFile = new File(dockerfile.toURI()) }
     1 * workerExecutor.await()
     and:
-    1 * dockerClient.build(*_)
+    1 * dockerClient.build(*_) >> { args -> finishStream(args) }
   }
 
   def "delegates to dockerClient with buildContext"() {
@@ -66,7 +70,7 @@ class DockerBuildTaskSpec extends Specification {
                            null, "imageName",
                            null, null, null, true,
                            null, null, null,
-                           null, inputStream)
+                           null, inputStream) >> { args -> finishStream(args) }
 
     and:
     task.outputs.files.isEmpty()
@@ -102,7 +106,7 @@ class DockerBuildTaskSpec extends Specification {
                            null,
                            null,
                            null,
-                           inputStream)
+                           inputStream) >> { args -> finishStream(args) }
 
     and:
     task.outputs.files.isEmpty()
@@ -124,7 +128,7 @@ class DockerBuildTaskSpec extends Specification {
                            null, "imageName",
                            null, null, null, true,
                            null, null, "base-64",
-                           null, inputStream)
+                           null, inputStream) >> { args -> finishStream(args) }
 
     and:
     task.outputs.files.isEmpty()
@@ -146,7 +150,7 @@ class DockerBuildTaskSpec extends Specification {
                            "./custom.Dockerfile", "imageName",
                            null, null, null, false,
                            null, null, null,
-                           null, inputStream)
+                           null, inputStream) >> { args -> finishStream(args) }
 
     and:
     task.outputs.files.isEmpty()
@@ -169,7 +173,7 @@ class DockerBuildTaskSpec extends Specification {
                            "./custom.Dockerfile", "imageName",
                            null, null, pull.toString(), false,
                            null, null, null,
-                           null, inputStream)
+                           null, inputStream) >> { args -> finishStream(args) }
 
     and:
     task.outputs.files.isEmpty()
@@ -196,7 +200,7 @@ class DockerBuildTaskSpec extends Specification {
                            null, "imageName",
                            null, null, null, true,
                            null, null, "encoded-auth",
-                           null, inputStream)
+                           null, inputStream) >> { args -> finishStream(args) }
 
     and:
     task.outputs.files.isEmpty()
@@ -218,7 +222,7 @@ class DockerBuildTaskSpec extends Specification {
                            null, "imageName",
                            null, null, null, true,
                            null, null, null,
-                           null, inputStream)
+                           null, inputStream) >> { args -> finishStream(args) }
 
     and:
     task.outputs.files.isEmpty()
@@ -241,10 +245,83 @@ class DockerBuildTaskSpec extends Specification {
                            "./custom.Dockerfile", "imageName",
                            null, null, null, true,
                            null, null, null,
-                           null, inputStream)
+                           null, inputStream) >> { args -> finishStream(args) }
 
     and:
     task.outputs.files.isEmpty()
+  }
+
+  def "returns the image id of a successful build"() {
+    given:
+    task.buildContext = new ByteArrayInputStream(new byte[0])
+    task.imageName = "imageName"
+
+    when:
+    def imageId = task.build()
+
+    then:
+    1 * dockerClient.build(*_) >> { args ->
+      args[0].onNext(new BuildInfo(null, "Step 1/1 : FROM alpine", null, null, null, null))
+      args[0].onNext(new BuildInfo(null, null, null, null, null, new ImageID("sha256:1234")))
+      args[0].onFinished()
+    }
+
+    and:
+    imageId == "sha256:1234"
+    task.imageId == "sha256:1234"
+  }
+
+  def "fails with the message of the first error"() {
+    given:
+    task.buildContext = new ByteArrayInputStream(new byte[0])
+    task.imageName = "imageName"
+
+    when:
+    task.build()
+
+    then:
+    1 * dockerClient.build(*_) >> { args ->
+      args[0].onNext(new BuildInfo(null, "Step 2/2 : RUN exit 3", null, null, null, null))
+      args[0].onNext(new BuildInfo(null, null, new ErrorDetail(3, "The command '/bin/sh -c exit 3' returned a non-zero code: 3"), null, null, null))
+      args[0].onFinished()
+    }
+
+    and:
+    def e = thrown(GradleException)
+    e.message == "Build failed: The command '/bin/sh -c exit 3' returned a non-zero code: 3"
+  }
+
+  def "fails when the build doesn't finish before the timeout"() {
+    given:
+    task.buildContext = new ByteArrayInputStream(new byte[0])
+    task.imageName = "imageName"
+
+    when:
+    task.build()
+
+    then:
+    1 * dockerClient.build(*_)
+
+    and:
+    def e = thrown(GradleException)
+    e.message == "Build didn't finish before the timeout of PT1S"
+  }
+
+  def "fails when the build stream fails"() {
+    given:
+    task.buildContext = new ByteArrayInputStream(new byte[0])
+    task.imageName = "imageName"
+
+    when:
+    task.build()
+
+    then:
+    1 * dockerClient.build(*_) >> { args -> args[0].onFailed(new IOException("connection reset")) }
+
+    and:
+    def e = thrown(GradleException)
+    e.message == "Build failed: connection reset"
+    e.cause.message == "connection reset"
   }
 
   def "normalizedImageName should match [a-z0-9-_.]"() {
@@ -264,5 +341,10 @@ class DockerBuildTaskSpec extends Specification {
         value
       }
     }
+  }
+
+  // like the engine, close the stream, so that the task doesn't wait for its timeout
+  static void finishStream(List args) {
+    args[0].onFinished()
   }
 }

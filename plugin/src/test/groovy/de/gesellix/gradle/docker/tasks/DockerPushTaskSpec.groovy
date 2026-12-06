@@ -45,7 +45,7 @@ class DockerPushTaskSpec extends Specification {
     1 * dockerClient.encodeAuthConfig(authDetails) >> "--auth.base64--"
 
     then:
-    1 * dockerClient.push(_, _, "repositoryName", "--auth.base64--", registry)
+    1 * dockerClient.push(_, _, "repositoryName", "--auth.base64--", registry) >> { args -> finishStream(args) }
 
     where:
     registry << [null, "registry.docker.io"]
@@ -86,5 +86,41 @@ class DockerPushTaskSpec extends Specification {
 
     and:
     noExceptionThrown()
+  }
+
+  def "fails when the push doesn't finish before the timeout"() {
+    given:
+    task.repositoryName = "repositoryName"
+
+    when:
+    task.push()
+
+    then:
+    1 * dockerClient.push(*_)
+
+    and:
+    def e = thrown(GradleException)
+    e.message == "Push didn't finish before the timeout of PT1S"
+  }
+
+  def "fails when the push stream fails"() {
+    given:
+    task.repositoryName = "repositoryName"
+
+    when:
+    task.push()
+
+    then:
+    1 * dockerClient.push(*_) >> { args -> args[0].onFailed(new IOException("connection reset")) }
+
+    and:
+    def e = thrown(GradleException)
+    e.message == "Push failed: connection reset"
+    e.cause.message == "connection reset"
+  }
+
+  // like the engine, close the stream, so that the task doesn't wait for its timeout
+  static void finishStream(List args) {
+    args[0].onFinished()
   }
 }

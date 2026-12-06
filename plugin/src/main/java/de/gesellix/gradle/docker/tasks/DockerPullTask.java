@@ -2,7 +2,6 @@ package de.gesellix.gradle.docker.tasks;
 
 import de.gesellix.docker.remote.api.CreateImageInfo;
 import de.gesellix.docker.remote.api.core.StreamCallback;
-import org.gradle.api.GradleException;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Input;
@@ -17,7 +16,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 @DisableCachingByDefault(because = "Delegate caching to Docker")
 public class DockerPullTask extends GenericDockerTask {
@@ -78,6 +77,7 @@ public class DockerPullTask extends GenericDockerTask {
 
     List<CreateImageInfo> infos = new ArrayList<>();
     CountDownLatch pullFinished = new CountDownLatch(1);
+    AtomicReference<Exception> failure = new AtomicReference<>();
 
     getDockerClient().pull(
         new StreamCallback<>() {
@@ -91,6 +91,7 @@ public class DockerPullTask extends GenericDockerTask {
 
           @Override
           public void onFailed(Exception e) {
+            failure.set(e);
             pullFinished.countDown();
           }
 
@@ -104,12 +105,8 @@ public class DockerPullTask extends GenericDockerTask {
         getImageTag().getOrNull(),
         getEncodedAuthConfig()
     );
-    try {
-      pullFinished.await(pullTimeout.toMillis(), TimeUnit.MILLISECONDS);
-    }
-    catch (InterruptedException e) {
-      throw new GradleException("Pull didn't finish before " + pullTimeout, e);
-    }
+    StreamFailures.await("Pull", pullFinished, pullTimeout, failure);
+    StreamFailures.failOnErrors("Pull", infos, CreateImageInfo::getErrorDetail, getLogger());
     imageId = imageName + getImageTag().map(t -> ":" + t).getOrElse("");
     return imageId;
   }

@@ -35,7 +35,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 @DisableCachingByDefault(because = "Delegate caching to Docker")
 public class DockerBuildTask extends GenericDockerTask {
@@ -191,6 +191,7 @@ public class DockerBuildTask extends GenericDockerTask {
 
     List<BuildInfo> infos = new ArrayList<>();
     CountDownLatch buildFinished = new CountDownLatch(1);
+    AtomicReference<Exception> failure = new AtomicReference<>();
     StreamCallback<BuildInfo> callback = new StreamCallback<>() {
       Cancellable cancellable;
 
@@ -211,9 +212,11 @@ public class DockerBuildTask extends GenericDockerTask {
 
       @Override
       public void onFailed(Exception e) {
-        getLogger().error("Build failed", e);
+        failure.set(e);
         buildFinished.countDown();
-        cancellable.cancel();
+        if (cancellable != null) {
+          cancellable.cancel();
+        }
       }
 
       @Override
@@ -247,28 +250,13 @@ public class DockerBuildTask extends GenericDockerTask {
         encodedRegistryConfig,
         null,
         actualBuildContext);
-    try {
-      getLogger().debug("Waiting " + buildTimeout + " for the build to finish...");
-      boolean finished = buildFinished.await(buildTimeout.toMillis(), TimeUnit.MILLISECONDS);
-      if (!finished) {
-        getLogger().error("Build didn't finish before timeout of " + buildTimeout);
-        return null;
-      }
+    getLogger().debug("Waiting " + buildTimeout + " for the build to finish...");
+    StreamFailures.await("Build", buildFinished, buildTimeout, failure);
+    StreamFailures.failOnErrors("Build", infos, BuildInfo::getErrorDetail, getLogger());
 
-      if (BuildInfoExtensionsKt.hasError(infos)) {
-        BuildInfo error = BuildInfoExtensionsKt.getError(infos);
-        getLogger().error("Build failed. {}", error != null ? error.getErrorDetail() : null);
-        return null;
-      }
-
-      ImageID imageId = BuildInfoExtensionsKt.getImageId(infos);
-      this.imageId = imageId == null ? null : imageId.getID();
-      return this.imageId;
-    }
-    catch (InterruptedException e) {
-      getLogger().error("Build interrupted before timeout of " + buildTimeout, e);
-      return null;
-    }
+    ImageID imageId = BuildInfoExtensionsKt.getImageId(infos);
+    this.imageId = imageId == null ? null : imageId.getID();
+    return this.imageId;
   }
 
   @Internal

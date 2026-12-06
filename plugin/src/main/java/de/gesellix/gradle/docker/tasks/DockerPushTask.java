@@ -4,7 +4,6 @@ import de.gesellix.docker.remote.api.ErrorDetail;
 import de.gesellix.docker.remote.api.PushImageInfo;
 import de.gesellix.docker.remote.api.core.Cancellable;
 import de.gesellix.docker.remote.api.core.StreamCallback;
-import org.gradle.api.GradleException;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Input;
@@ -19,8 +18,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
+import java.util.concurrent.atomic.AtomicReference;
 
 @DisableCachingByDefault(because = "Delegate caching to Docker")
 public class DockerPushTask extends GenericDockerTask {
@@ -61,6 +59,7 @@ public class DockerPushTask extends GenericDockerTask {
     getLogger().info("docker push");
     List<PushImageInfo> infos = new ArrayList<>();
     CountDownLatch pushFinished = new CountDownLatch(1);
+    AtomicReference<Exception> failure = new AtomicReference<>();
     StreamCallback<PushImageInfo> callback = new StreamCallback<>() {
 
       private Cancellable cancellable;
@@ -78,9 +77,11 @@ public class DockerPushTask extends GenericDockerTask {
 
       @Override
       public void onFailed(Exception e) {
-        getLogger().error("Push failed", e);
+        failure.set(e);
         pushFinished.countDown();
-        cancellable.cancel();
+        if (cancellable != null) {
+          cancellable.cancel();
+        }
       }
 
       @Override
@@ -90,22 +91,8 @@ public class DockerPushTask extends GenericDockerTask {
       }
     };
     getDockerClient().push(callback, pushTimeout, getRepositoryName().get(), getEncodedAuthConfig(), getRegistry().getOrNull());
-    try {
-      getLogger().debug("Waiting " + pushTimeout + " for the build to finish...");
-      pushFinished.await(pushTimeout.toMillis(), TimeUnit.MILLISECONDS);
-
-      List<ErrorDetail> errors = infos.stream()
-          .filter(i -> i != null && i.getErrorDetail() != null)
-          .map(PushImageInfo::getErrorDetail)
-          .collect(Collectors.toList());
-      if (!errors.isEmpty()) {
-        errors.forEach(e -> getLogger().error("Push error: code={}, message={}", e.getCode(), e.getMessage()));
-        ErrorDetail first = errors.get(0);
-        throw new GradleException("Push failed: " + (first.getMessage() != null ? first.getMessage() : first));
-      }
-    }
-    catch (InterruptedException e) {
-      getLogger().error("Push didn't finish before timeout of " + pushFinished, e);
-    }
+    getLogger().debug("Waiting " + pushTimeout + " for the push to finish...");
+    StreamFailures.await("Push", pushFinished, pushTimeout, failure);
+    StreamFailures.failOnErrors("Push", infos, PushImageInfo::getErrorDetail, getLogger());
   }
 }
