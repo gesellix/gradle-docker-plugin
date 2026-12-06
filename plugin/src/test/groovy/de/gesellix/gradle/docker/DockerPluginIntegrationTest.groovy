@@ -145,8 +145,11 @@ class DockerPluginIntegrationTest extends Specification {
     //pushResult.error ==~ "Error: Status 401 trying to push repository gesellix/example: \"\""
     Exception exc = thrown(Exception)
     exc.message.readLines().any {
-      it.matches(".*message=Get \"?https://example.com:5000/v2/.*")
-          || it.matches(".*message=failed to do request: Head \"?https://example.com:5000/v2/gesellix/example.*")
+      it.matches(".*Push failed: Get \"?https://example.com:5000/v2/.*")
+          || it.matches(".*Push failed: failed to do request: Head \"?https://example.com:5000/v2/gesellix/example.*")
+    }
+    exc.message.readLines().any {
+      it.matches(".*Push error: code=\\d+, message=.*")
     }
 
     cleanup:

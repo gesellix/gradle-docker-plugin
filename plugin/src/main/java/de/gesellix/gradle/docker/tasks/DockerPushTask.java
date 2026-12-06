@@ -1,5 +1,6 @@
 package de.gesellix.gradle.docker.tasks;
 
+import de.gesellix.docker.remote.api.ErrorDetail;
 import de.gesellix.docker.remote.api.PushImageInfo;
 import de.gesellix.docker.remote.api.core.Cancellable;
 import de.gesellix.docker.remote.api.core.StreamCallback;
@@ -93,11 +94,14 @@ public class DockerPushTask extends GenericDockerTask {
       getLogger().debug("Waiting " + pushTimeout + " for the build to finish...");
       pushFinished.await(pushTimeout.toMillis(), TimeUnit.MILLISECONDS);
 
-      List<PushImageInfo> errors = infos.stream()
-          .filter(i -> i.getErrorDetail() != null)
+      List<ErrorDetail> errors = infos.stream()
+          .filter(i -> i != null && i.getErrorDetail() != null)
+          .map(PushImageInfo::getErrorDetail)
           .collect(Collectors.toList());
       if (!errors.isEmpty()) {
-        throw new GradleException("Push failed: " + errors.stream().findFirst().get());
+        errors.forEach(e -> getLogger().error("Push error: code={}, message={}", e.getCode(), e.getMessage()));
+        ErrorDetail first = errors.get(0);
+        throw new GradleException("Push failed: " + (first.getMessage() != null ? first.getMessage() : first));
       }
     }
     catch (InterruptedException e) {
