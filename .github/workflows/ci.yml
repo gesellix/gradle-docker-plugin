@@ -48,6 +48,10 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 #      - name: Debug
 #        run: ./gradlew checkDockerAvailability --info --stacktrace
+      - name: Docker version
+        # logs which engine the integration tests run against; there's no Docker on the macOS runners
+        run: docker version
+        continue-on-error: true
       - name: clean build
         run: ./gradlew clean build --no-daemon --info --stacktrace
       - name: Upload Test Results
