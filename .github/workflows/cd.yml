@@ -45,6 +45,10 @@ jobs:
 #        with:
 #          username: ${{ secrets.DOCKERHUB_USERNAME }}
 #          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Docker version
+        # logs which engine the integration tests run against; there's no Docker on the macOS runners
+        run: docker version
+        continue-on-error: true
       - name: build publish
         run: ./gradlew clean build publishToGitHubPackages --info --stacktrace
         env:
