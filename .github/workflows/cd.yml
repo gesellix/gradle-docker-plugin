@@ -46,9 +46,15 @@ jobs:
 #          username: ${{ secrets.DOCKERHUB_USERNAME }}
 #          password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Docker version
-        # logs which engine the integration tests run against; there's no Docker on the macOS runners
-        run: docker version
-        continue-on-error: true
+        # logs which engine the integration tests run against, and fails fast when it isn't running
+        shell: bash
+        run: |
+          for i in $(seq 1 12); do
+            docker version --format '{{.Server.Version}}' >/dev/null 2>&1 && break
+            echo "Docker engine not reachable yet ($i/12), retrying in 5s"
+            sleep 5
+          done
+          docker version
       - name: build publish
         run: ./gradlew clean build publishToGitHubPackages --info --stacktrace
         env:
