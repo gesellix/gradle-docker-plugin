@@ -43,7 +43,7 @@ dependencies {
   }
   api(gradleApi())
 
-  api("de.gesellix:docker-client:2.0.202612052351")
+  api("de.gesellix:docker-client:2.0.202612061949")
 
   testImplementation(localGroovy())
   testImplementation("org.spockframework:spock-core:2.5-groovy-4.0")

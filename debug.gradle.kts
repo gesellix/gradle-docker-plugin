@@ -21,7 +21,7 @@ buildscript {
   }
 
   dependencies {
-    classpath("de.gesellix:docker-client:2.0.202612052351")
+    classpath("de.gesellix:docker-client:2.0.202612061949")
   }
 }
 
