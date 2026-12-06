@@ -165,7 +165,7 @@ gradlePlugin {
       description = "A Docker plugin for Gradle"
       implementationClass = "de.gesellix.gradle.docker.DockerPlugin"
       version = artifactVersion
-      tags.set(listOf("docker", "remote api", "client"))
+      tags.set(listOf("docker", "remote-api", "client"))
     }
   }
 }
