@@ -23,10 +23,9 @@ class DockerNetworkCreateTaskSpec extends Specification {
     given:
     task.networkName = "a-network"
     task.networkConfig = new NetworkCreateRequest(
-        "a-network", null,
-        "overlay", null, null, null, null, null, null,
+        "a-network", "overlay", null, null, null, null, null, null,
         new IPAM("default", null, null),
-        null, null, null)
+        null, null, null, null)
     def expectedResult = new EngineResponseContent("result")
 
     when:
@@ -34,10 +33,9 @@ class DockerNetworkCreateTaskSpec extends Specification {
 
     then:
     1 * dockerClient.createNetwork(new NetworkCreateRequest(
-        "a-network", null,
-        "overlay", null, null, null, null, null, null,
+        "a-network", "overlay", null, null, null, null, null, null,
         new IPAM("default", null, null),
-        null, null, null)) >> expectedResult
+        null, null, null, null)) >> expectedResult
 
     and:
     task.response == expectedResult

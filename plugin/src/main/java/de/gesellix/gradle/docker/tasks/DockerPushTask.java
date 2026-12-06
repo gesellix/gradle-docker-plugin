@@ -94,7 +94,7 @@ public class DockerPushTask extends GenericDockerTask {
       pushFinished.await(pushTimeout.toMillis(), TimeUnit.MILLISECONDS);
 
       List<PushImageInfo> errors = infos.stream()
-          .filter(i -> i.getError() != null)
+          .filter(i -> i.getErrorDetail() != null)
           .collect(Collectors.toList());
       if (!errors.isEmpty()) {
         throw new GradleException("Push failed: " + errors.stream().findFirst().get());

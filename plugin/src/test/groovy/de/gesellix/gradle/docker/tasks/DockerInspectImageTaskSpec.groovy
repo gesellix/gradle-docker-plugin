@@ -23,7 +23,6 @@ class DockerInspectImageTaskSpec extends Specification {
     task.imageId = "my.image:dev"
     def inspect = new ImageInspect().tap {
       it.id = "sha256:1234"
-      it.parent = "parent"
     }
     def expectedResponse = new EngineResponseContent(inspect)
 

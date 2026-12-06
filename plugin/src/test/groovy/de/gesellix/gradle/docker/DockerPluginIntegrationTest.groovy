@@ -145,8 +145,8 @@ class DockerPluginIntegrationTest extends Specification {
     //pushResult.error ==~ "Error: Status 401 trying to push repository gesellix/example: \"\""
     Exception exc = thrown(Exception)
     exc.message.readLines().any {
-      it.matches(".*error=Get \"?https://example.com:5000/v2/.*")
-          || it.matches(".*error=failed to do request: Head \"?https://example.com:5000/v2/gesellix/example.*")
+      it.matches(".*message=Get \"?https://example.com:5000/v2/.*")
+          || it.matches(".*message=failed to do request: Head \"?https://example.com:5000/v2/gesellix/example.*")
     }
 
     cleanup:
@@ -506,7 +506,7 @@ class DockerPluginIntegrationTest extends Specification {
 
     buildFile << """
           task dockerVolumeCreate(type: de.gesellix.gradle.docker.tasks.DockerVolumeCreateTask) {
-              volumeConfig = new de.gesellix.docker.remote.api.VolumeCreateOptions(
+              volumeConfig = new de.gesellix.docker.remote.api.VolumeCreateRequest(
                   name      : "my-volume",
                   driver    : "local",
                   driverOpts: [:]
@@ -561,10 +561,9 @@ class DockerPluginIntegrationTest extends Specification {
             task createNetwork(type: de.gesellix.gradle.docker.tasks.DockerNetworkCreateTask) {
                 networkName = "my-network"
                 networkConfig = new de.gesellix.docker.remote.api.NetworkCreateRequest(
-                    "my-network", null,
-                    "overlay", null, null, null, null, null, null,
+                    "my-network", "overlay", null, null, null, null, null, null,
                     new de.gesellix.docker.remote.api.IPAM("default", null, null),
-                    null, null, null
+                    null, null, null, null
                 )
             }
 

@@ -2,7 +2,7 @@ package de.gesellix.gradle.docker.tasks;
 
 import de.gesellix.docker.client.EngineResponseContent;
 import de.gesellix.docker.remote.api.Volume;
-import de.gesellix.docker.remote.api.VolumeCreateOptions;
+import de.gesellix.docker.remote.api.VolumeCreateRequest;
 
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.Property;
@@ -17,11 +17,11 @@ import javax.inject.Inject;
 @DisableCachingByDefault(because = "Delegate caching to Docker")
 public class DockerVolumeCreateTask extends GenericDockerTask {
 
-  private final Property<VolumeCreateOptions> volumeConfig;
+  private final Property<VolumeCreateRequest> volumeConfig;
 
   @Input
   @Optional
-  public Property<VolumeCreateOptions> getVolumeConfig() {
+  public Property<VolumeCreateRequest> getVolumeConfig() {
     return volumeConfig;
   }
 
@@ -37,7 +37,7 @@ public class DockerVolumeCreateTask extends GenericDockerTask {
     super(objectFactory);
     setDescription("Create a volume");
 
-    volumeConfig = objectFactory.property(VolumeCreateOptions.class);
+    volumeConfig = objectFactory.property(VolumeCreateRequest.class);
   }
 
   @TaskAction

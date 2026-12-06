@@ -23,7 +23,7 @@ class DockerImagesTaskSpec extends Specification {
     def summary = new ImageSummary(
         "image", "parent",
         -1, 1, 10, 0,
-        null, null, null
+        null, null, null, null, null
     )
 
     when:
