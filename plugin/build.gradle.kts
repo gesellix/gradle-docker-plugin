@@ -34,16 +34,6 @@ repositories {
 
 dependencies {
   constraints {
-    listOf(
-      "org.apache.groovy:groovy",
-      "org.apache.groovy:groovy-json",
-    ).forEach {
-      implementation(it) {
-        version {
-          strictly("[4,5)")
-        }
-      }
-    }
     testImplementation("org.junit:junit-bom") {
       version {
         strictly("[5,7)")

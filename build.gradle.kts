@@ -18,9 +18,7 @@ val dependencyVersions = listOf(
   "org.jetbrains.kotlin:kotlin-stdlib-jdk8:${libs.versions.kotlin.get()}",
 )
 
-val dependencyVersionsByGroup = mapOf(
-  "org.codehaus.groovy" to libs.versions.groovy3.get(),
-)
+val dependencyVersionsByGroup = mapOf<String, String>()
 
 subprojects {
   configurations.all {
