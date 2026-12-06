@@ -4,7 +4,7 @@ import de.gesellix.docker.client.DockerClient
 import de.gesellix.docker.client.EngineResponseContent
 import de.gesellix.docker.remote.api.ExecConfig
 import de.gesellix.docker.remote.api.ExecStartConfig
-import de.gesellix.docker.remote.api.IdResponse
+import de.gesellix.docker.remote.api.IDResponse
 import org.gradle.testfixtures.ProjectBuilder
 import spock.lang.Specification
 
@@ -40,7 +40,7 @@ class DockerExecTaskSpec extends Specification {
     task.exec()
 
     then:
-    1 * dockerClient.createExec(containerId, execConfig) >> new EngineResponseContent(new IdResponse("exec-id"))
+    1 * dockerClient.createExec(containerId, execConfig) >> new EngineResponseContent(new IDResponse("exec-id"))
     1 * dockerClient.startExec("exec-id", new ExecStartConfig(false, false, null), null, null)
   }
 
@@ -64,7 +64,7 @@ class DockerExecTaskSpec extends Specification {
     task.exec()
 
     then:
-    1 * dockerClient.createExec(containerId, execConfig) >> new EngineResponseContent(new IdResponse("exec-id"))
+    1 * dockerClient.createExec(containerId, execConfig) >> new EngineResponseContent(new IDResponse("exec-id"))
     1 * dockerClient.startExec("exec-id", new ExecStartConfig(false, false, null), null, null)
   }
 }

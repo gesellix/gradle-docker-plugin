@@ -1,7 +1,7 @@
 package de.gesellix.gradle.docker.tasks;
 
 import de.gesellix.docker.client.EngineResponseContent;
-import de.gesellix.docker.remote.api.Network;
+import de.gesellix.docker.remote.api.NetworkSummary;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.TaskAction;
@@ -13,10 +13,10 @@ import java.util.List;
 @DisableCachingByDefault(because = "Delegate caching to Docker")
 public class DockerNetworksTask extends GenericDockerTask {
 
-  private EngineResponseContent<List<Network>> networks;
+  private EngineResponseContent<List<NetworkSummary>> networks;
 
   @Internal
-  public EngineResponseContent<List<Network>> getNetworks() {
+  public EngineResponseContent<List<NetworkSummary>> getNetworks() {
     return networks;
   }
 
