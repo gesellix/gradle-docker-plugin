@@ -213,6 +213,11 @@ tasks.withType<PublishToMavenRepository>().configureEach {
   mustRunAfter(tasks.withType<Sign>())
 }
 
+// the publications share their jars, and so the signatures of these
+tasks.withType<PublishToMavenLocal>().configureEach {
+  mustRunAfter(tasks.withType<Sign>())
+}
+
 //afterEvaluate {
 //  publishing.publications.forEach { p ->
 //    if (p is MavenPublication){
