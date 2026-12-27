@@ -15,8 +15,8 @@ public class TestImage {
     this.dockerClient = dockerClient;
 
     this.isWindows = Objects.requireNonNull(dockerClient.version().getContent().getOs()).equalsIgnoreCase("windows");
-    this.repository = "ghcr.io/docker-client/echo-server";
-    this.tag = "2.1.1";
+    this.repository = "ghcr.io/docker-client/test-image";
+    this.tag = "1.0.0";
 
     // TODO consider NOT calling prepare inside the constructor
     prepare();
